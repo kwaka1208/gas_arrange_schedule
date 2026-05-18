@@ -1,0 +1,467 @@
+<!doctype html>
+<html>
+    <head>
+        <base target="_top" />
+        <style>
+            body {
+                font-family: sans-serif;
+                padding: 10px;
+                color: #333;
+            }
+            .form-group {
+                margin-bottom: 15px;
+            }
+            label {
+                display: block;
+                margin-bottom: 5px;
+                font-weight: bold;
+                font-size: 14px;
+            }
+            input[type="text"],
+            input[type="date"],
+            input[type="time"],
+            select {
+                width: 100%;
+                padding: 10px;
+                box-sizing: border-box;
+                border: 1px solid #ccc;
+                border-radius: 4px;
+                font-size: 14px;
+            }
+            .btn {
+                padding: 10px 15px;
+                border: none;
+                border-radius: 4px;
+                cursor: pointer;
+                font-size: 14px;
+                font-weight: bold;
+                width: 100%;
+                margin-bottom: 10px;
+            }
+            .btn-primary {
+                background-color: #1a73e8;
+                color: white;
+            }
+            .btn-primary:hover {
+                background-color: #1557b0;
+            }
+            .btn-secondary {
+                background-color: #f1f3f4;
+                color: #3c4043;
+                border: 1px solid #dadce0;
+            }
+            .btn-secondary:hover {
+                background-color: #e8eaed;
+            }
+            .btn-success {
+                background-color: #188038;
+                color: white;
+            }
+            .btn-success:hover {
+                background-color: #13662c;
+            }
+            .btn:disabled {
+                background-color: #ccc;
+                cursor: not-allowed;
+            }
+
+            .flex-row {
+                display: flex;
+                gap: 10px;
+            }
+            .flex-row .form-group {
+                flex: 1;
+            }
+
+            #preview-section {
+                display: none;
+                background-color: #f8fafd;
+                border: 1px solid #c2e0ff;
+                padding: 15px;
+                border-radius: 8px;
+            }
+            #preview-section h3 {
+                margin-top: 0;
+                color: #1a73e8;
+            }
+            .preview-item {
+                margin-bottom: 10px;
+                font-size: 14px;
+            }
+            .preview-label {
+                font-size: 12px;
+                color: #5f6368;
+                margin-bottom: 2px;
+            }
+
+            #guest-list-container {
+                border: 1px solid #ddd;
+                border-radius: 4px;
+                background: #fff;
+                overflow: hidden;
+            }
+            .list-header {
+                background: #f1f3f4;
+                padding: 8px;
+                border-bottom: 1px solid #ddd;
+                font-size: 13px;
+                display: flex;
+                align-items: center;
+            }
+            #guest-list {
+                max-height: 150px;
+                overflow-y: auto;
+                padding: 8px;
+            }
+            .guest-checkbox-item {
+                display: flex;
+                align-items: center;
+                margin-bottom: 6px;
+                font-size: 13px;
+                color: #555;
+            }
+            .guest-checkbox-item input[type="checkbox"] {
+                margin-right: 8px;
+                cursor: pointer;
+            }
+            .guest-checkbox-item label {
+                margin-bottom: 0;
+                font-weight: normal;
+                cursor: pointer;
+                display: inline;
+            }
+
+            #status-message {
+                margin-top: 15px;
+                font-weight: bold;
+                font-size: 14px;
+                text-align: center;
+            }
+            .error {
+                color: #d93025;
+            }
+            .success {
+                color: #188038;
+            }
+            .loading {
+                color: #f29900;
+            }
+        </style>
+    </head>
+    <body>
+        <div id="input-section">
+            <div class="form-group">
+                <label for="calendarId">登録先カレンダー</label>
+                <select id="calendarId">
+                    <option value="">読み込み中...</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="title">予定のタイトル</label>
+                <input
+                    type="text"
+                    id="title"
+                    placeholder="例: キックオフミーティング"
+                />
+            </div>
+            <div class="form-group">
+                <label for="date">日付</label>
+                <input type="date" id="date" />
+            </div>
+            <div class="flex-row">
+                <div class="form-group">
+                    <label for="startTime">開始時間</label>
+                    <input type="time" id="startTime" />
+                </div>
+                <div class="form-group">
+                    <label for="endTime">終了時間</label>
+                    <input type="time" id="endTime" />
+                </div>
+            </div>
+            <div style="margin-top: 20px">
+                <button
+                    class="btn btn-primary"
+                    id="btn-preview"
+                    onclick="showPreview()"
+                >
+                    プレビューを確認
+                </button>
+            </div>
+        </div>
+
+        <div id="preview-section">
+            <h3>登録内容の確認</h3>
+
+            <div class="preview-item">
+                <div class="preview-label">登録先カレンダー</div>
+                <div id="p-calendar" style="font-weight: bold"></div>
+            </div>
+
+            <div class="preview-item">
+                <div class="preview-label">タイトル</div>
+                <div id="p-title" style="font-weight: bold"></div>
+            </div>
+
+            <div class="preview-item">
+                <div class="preview-label">日時</div>
+                <div id="p-datetime" style="font-weight: bold"></div>
+            </div>
+
+            <div class="preview-item">
+                <div class="preview-label">
+                    招待するゲスト (選択中: <span id="p-guest-count">0</span>名)
+                </div>
+                <div id="guest-list-container">
+                    <div class="list-header">
+                        <input
+                            type="checkbox"
+                            id="check-all"
+                            checked
+                            onchange="toggleAllGuests()"
+                        />
+                        <label
+                            for="check-all"
+                            style="
+                                margin-bottom: 0;
+                                font-weight: normal;
+                                cursor: pointer;
+                            "
+                            >すべて選択/解除</label
+                        >
+                    </div>
+                    <div id="guest-list"></div>
+                </div>
+            </div>
+
+            <div style="margin-top: 20px; display: flex; gap: 10px">
+                <button class="btn btn-secondary" onclick="hidePreview()">
+                    修正する
+                </button>
+                <button
+                    class="btn btn-success"
+                    id="btn-submit"
+                    onclick="submitEvent()"
+                >
+                    確定して招待を送る
+                </button>
+            </div>
+        </div>
+
+        <div id="status-message"></div>
+
+        <script>
+            let guestData = []; // 名前とメールアドレスを保持する配列
+            let calendarData = []; // カレンダー情報を保持する配列
+
+            // ダイアログ読み込み時にスプレッドシートからデータを取得
+            window.onload = function () {
+                const btnPreview = document.getElementById("btn-preview");
+                const msgEl = document.getElementById("status-message");
+
+                btnPreview.disabled = true;
+                msgEl.innerText = "情報を読み込んでいます...";
+                msgEl.className = "loading";
+
+                // ゲスト情報の取得
+                google.script.run
+                    .withSuccessHandler(function (guests) {
+                        guestData = guests;
+                        checkInitialLoadComplete();
+
+                        if (guests.length === 0) {
+                            msgEl.innerText =
+                                "⚠️ 有効なメールアドレスが見つかりません。予定のみ作成されます。";
+                            msgEl.className = "error";
+                        } else {
+                            msgEl.innerText = `${guests.length}件の宛先を読み込みました。`;
+                            msgEl.className = "success";
+                            setTimeout(() => {
+                                msgEl.innerText = "";
+                            }, 3000);
+                        }
+                    })
+                    .withFailureHandler(function (err) {
+                        msgEl.innerText = "ゲスト情報の取得エラー: " + err.message;
+                        msgEl.className = "error";
+                    })
+                    .getGuestEmails();
+
+                // カレンダー一覧の取得
+                google.script.run
+                    .withSuccessHandler(function (calendars) {
+                        calendarData = calendars;
+                        const calSelect = document.getElementById("calendarId");
+                        calSelect.innerHTML = "";
+
+                        calendars.forEach((cal) => {
+                            const option = document.createElement("option");
+                            option.value = cal.id;
+                            option.text = cal.name;
+                            calSelect.appendChild(option);
+                        });
+                        checkInitialLoadComplete();
+                    })
+                    .withFailureHandler(function (err) {
+                        const calSelect = document.getElementById("calendarId");
+                        calSelect.innerHTML =
+                            '<option value="">取得失敗</option>';
+                        console.error("カレンダーの取得エラー:", err);
+                    })
+                    .getCalendars();
+            };
+
+            function checkInitialLoadComplete() {
+                document.getElementById("btn-preview").disabled = false;
+            }
+
+            // プレビュー画面への切り替え
+            function showPreview() {
+                const title = document.getElementById("title").value;
+                const date = document.getElementById("date").value;
+                const startTime = document.getElementById("startTime").value;
+                const endTime = document.getElementById("endTime").value;
+                const calSelect = document.getElementById("calendarId");
+                const calName = calSelect.options[calSelect.selectedIndex] ? calSelect.options[calSelect.selectedIndex].text : "デフォルト";
+
+                if (!title || !date || !startTime || !endTime) {
+                    alert("すべての項目を入力してください。");
+                    return;
+                }
+                if (startTime >= endTime) {
+                    alert("終了時間は開始時間より後に設定してください。");
+                    return;
+                }
+
+                document.getElementById("p-calendar").innerText = calName;
+                document.getElementById("p-title").innerText = title;
+                document.getElementById("p-datetime").innerText =
+                    `${date}  ${startTime} 〜 ${endTime}`;
+
+                updateGuestListUI();
+
+                document.getElementById("input-section").style.display = "none";
+                document.getElementById("preview-section").style.display =
+                    "block";
+                document.getElementById("status-message").innerText = "";
+            }
+
+            // ゲストリストUIの生成（名前とメールアドレスを表示）
+            function updateGuestListUI() {
+                const listContainer = document.getElementById("guest-list");
+                const checkAllBox = document.getElementById("check-all");
+
+                if (guestData.length === 0) {
+                    listContainer.innerHTML =
+                        '<div style="color:#888; text-align:center; padding: 10px 0;">招待するゲストはいません</div>';
+                    checkAllBox.disabled = true;
+                    document.getElementById("p-guest-count").innerText = 0;
+                    return;
+                }
+
+                checkAllBox.disabled = false;
+                checkAllBox.checked = true;
+
+                const guestListHtml = guestData
+                    .map((guest, index) => {
+                        const displayText = guest.name
+                            ? `${guest.name} (${guest.email})`
+                            : guest.email;
+
+                        return `
+            <div class="guest-checkbox-item">
+              <input type="checkbox" id="guest-${index}" class="guest-cb" value="${guest.email}" checked onchange="updateSelectedCount()">
+              <label for="guest-${index}">${displayText}</label>
+            </div>
+          `;
+                    })
+                    .join("");
+
+                listContainer.innerHTML = guestListHtml;
+                updateSelectedCount();
+            }
+
+            // 「すべて選択/解除」チェックボックスの制御
+            function toggleAllGuests() {
+                const isChecked = document.getElementById("check-all").checked;
+                const checkboxes = document.querySelectorAll(".guest-cb");
+                checkboxes.forEach((cb) => (cb.checked = isChecked));
+                updateSelectedCount();
+            }
+
+            // 選択されている人数の更新
+            function updateSelectedCount() {
+                const checkboxes = document.querySelectorAll(".guest-cb");
+                const selectedCount = Array.from(checkboxes).filter(
+                    (cb) => cb.checked,
+                ).length;
+
+                document.getElementById("p-guest-count").innerText =
+                    selectedCount;
+
+                const checkAllBox = document.getElementById("check-all");
+                if (checkboxes.length > 0) {
+                    checkAllBox.checked = selectedCount === checkboxes.length;
+                }
+            }
+
+            function hidePreview() {
+                document.getElementById("input-section").style.display =
+                    "block";
+                document.getElementById("preview-section").style.display =
+                    "none";
+            }
+
+            // カレンダーに登録
+            function submitEvent() {
+                const btnSubmit = document.getElementById("btn-submit");
+                const msgEl = document.getElementById("status-message");
+
+                const selectedEmails = Array.from(
+                    document.querySelectorAll(".guest-cb"),
+                )
+                    .filter((cb) => cb.checked)
+                    .map((cb) => cb.value);
+
+                btnSubmit.disabled = true;
+                btnSubmit.innerText = "カレンダー登録中...";
+                msgEl.innerText = "処理中です。しばらくお待ちください...";
+                msgEl.className = "loading";
+
+                const data = {
+                    title: document.getElementById("title").value,
+                    date: document.getElementById("date").value,
+                    startTime: document.getElementById("startTime").value,
+                    endTime: document.getElementById("endTime").value,
+                    emails: selectedEmails,
+                    calendarId: document.getElementById("calendarId").value,
+                };
+
+                google.script.run
+                    .withSuccessHandler(function (result) {
+                        if (result.success) {
+                            msgEl.innerText = result.message;
+                            msgEl.className = "success";
+                            document.getElementById(
+                                "preview-section",
+                            ).style.display = "none";
+                            setTimeout(() => {
+                                google.script.host.close();
+                            }, 2000);
+                        } else {
+                            msgEl.innerText = "エラー: " + result.message;
+                            msgEl.className = "error";
+                            btnSubmit.disabled = false;
+                            btnSubmit.innerText = "確定して招待を送る";
+                        }
+                    })
+                    .withFailureHandler(function (err) {
+                        msgEl.innerText = "通信エラー: " + err.message;
+                        msgEl.className = "error";
+                        btnSubmit.disabled = false;
+                        btnSubmit.innerText = "確定して招待を送る";
+                    })
+                    .createCalendarEvent(data);
+            }
+        </script>
+    </body>
+</html>
